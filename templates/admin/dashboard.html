@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block topbar_title %}📊 Dashboard{% endblock %}
+
+{% block content %}
+<div class="stats-grid" style="margin-bottom:28px">
+  <div class="stat-card">
+    <div class="stat-icon">👥</div>
+    <div class="stat-value">{{ stats.total_customers }}</div>
+    <div class="stat-label">Customers</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">🛒</div>
+    <div class="stat-value">{{ stats.total_orders }}</div>
+    <div class="stat-label">Active Orders</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">💰</div>
+    <div class="stat-value" style="font-size:1.4rem">{{ stats.total_revenue | currency }}</div>
+    <div class="stat-label">Total Revenue</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">📦</div>
+    <div class="stat-value">{{ stats.total_products }}</div>
+    <div class="stat-label">Products</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="color:var(--warning)">⚠️</div>
+    <div class="stat-value" style="color:var(--warning)">{{ stats.low_stock_count }}</div>
+    <div class="stat-label">Low Stock Alerts</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">↩️</div>
+    <div class="stat-value" style="color:var(--danger)">{{ stats.pending_returns }}</div>
+    <div class="stat-label">Pending Returns</div>
+  </div>
+</div>
+
+<!-- Recent Orders -->
+<div class="card" style="padding:0">
+  <div style="padding:20px 24px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center">
+    <h3 class="card-title mb-0">🕒 Recent Orders</h3>
+    <a href="{{ url_for('admin.manage_orders') }}" class="btn btn-secondary btn-sm">View All</a>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Order #</th><th>Customer</th><th>Date</th><th>Status</th><th>Total</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        {% for o in recent_orders %}
+        <tr>
+          <td><strong>#{{ o[0] }}</strong></td>
+          <td>{{ o[1] }}</td>
+          <td>{{ o[2] | datefmt }}</td>
+          <td><span class="badge badge-{{ o[3].lower() }}">{{ o[3] }}</span></td>
+          <td style="font-weight:700; color:var(--accent-light)">{{ o[4] | currency }}</td>
+          <td>
+            {% if o[3] == 'CONFIRMED' %}
+            <button onclick="openShipModal({{ o[0] }})" class="btn btn-success btn-sm">🚚 Ship</button>
+            {% elif o[3] == 'SHIPPED' %}
+            <form method="POST" action="{{ url_for('admin.mark_delivered', order_id=o[0]) }}" style="display:inline">
+              <button type="submit" class="btn btn-success btn-sm">✓ Delivered</button>
+            </form>
+            {% else %}
+            <a href="{{ url_for('admin.manage_orders') }}" class="btn btn-secondary btn-sm">View</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Quick links -->
+<div class="grid-3" style="margin-top:24px">
+  <a href="{{ url_for('admin.manage_products') }}" class="card" style="text-decoration:none; text-align:center; padding:24px">
+    <div style="font-size:2rem; margin-bottom:8px">📦</div>
+    <div style="font-weight:600">Manage Products</div>
+    <div style="color:var(--text-muted); font-size:.8rem; margin-top:4px">Add, edit, update products</div>
+  </a>
+  <a href="{{ url_for('admin.manage_inventory') }}" class="card" style="text-decoration:none; text-align:center; padding:24px">
+    <div style="font-size:2rem; margin-bottom:8px">🏭</div>
+    <div style="font-weight:600">Inventory Control</div>
+    <div style="color:var(--text-muted); font-size:.8rem; margin-top:4px">Monitor & update stock levels</div>
+  </a>
+  <a href="{{ url_for('admin.reports') }}" class="card" style="text-decoration:none; text-align:center; padding:24px">
+    <div style="font-size:2rem; margin-bottom:8px">📈</div>
+    <div style="font-weight:600">Sales Reports</div>
+    <div style="color:var(--text-muted); font-size:.8rem; margin-top:4px">Cursor-based analytics</div>
+  </a>
+</div>
+
+<!-- Ship Modal -->
+<div id="ship-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:9999; align-items:center; justify-content:center">
+  <div class="card" style="width:100%; max-width:440px; margin:20px">
+    <h3 class="card-title">🚚 Update Shipment</h3>
+    <form method="POST" id="ship-form">
+      <div class="form-group">
+        <label class="form-label">Tracking Number</label>
+        <input type="text" name="tracking_number" class="form-control" placeholder="BLUEDART123456" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Carrier</label>
+        <input type="text" name="carrier" class="form-control" placeholder="BlueDart / DHL / FedEx" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Estimated Delivery (Days)</label>
+        <input type="number" name="est_days" class="form-control" value="5" min="1" max="30">
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-1">Update Shipment</button>
+        <button type="button" onclick="closeShipModal()" class="btn btn-secondary">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openShipModal(orderId) {
+  document.getElementById('ship-form').action = `/admin/orders/ship/${orderId}`;
+  const modal = document.getElementById('ship-modal');
+  modal.style.display = 'flex';
+}
+function closeShipModal() {
+  document.getElementById('ship-modal').style.display = 'none';
+}
+</script>
+{% endblock %}

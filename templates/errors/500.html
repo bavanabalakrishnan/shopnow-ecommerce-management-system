@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}500 Server Error{% endblock %}
+{% block auth_content %}
+<div style="min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:40px">
+  <div style="font-size:5rem; margin-bottom:16px">⚠️</div>
+  <h1 style="font-size:3rem; font-weight:800; color:var(--danger)">500</h1>
+  <p style="color:var(--text-secondary); font-size:1.1rem; margin:16px 0">Internal server error. Check your MySQL connection and configuration.</p>
+  <a href="/" class="btn btn-primary" style="margin-top:8px">Go Home</a>
+</div>
+{% endblock %}

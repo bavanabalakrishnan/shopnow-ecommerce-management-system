@@ -1,0 +1,288 @@
+{% extends 'base.html' %}
+{% block title %}DB Explorer{% endblock %}
+{% block topbar_title %}🗄️ Database Explorer{% endblock %}
+{% block topbar_actions %}
+  <span style="font-size:.8rem; color:var(--text-muted)">
+    🔌 {{ schema_user }}@{{ db_name }}
+    &nbsp;|&nbsp;
+    {{ tables|length }} tables &nbsp;|&nbsp; {{ sequences|length }} auto-increment cols
+  </span>
+{% endblock %}
+
+{% block content %}
+<div style="display:grid; grid-template-columns:280px 1fr; gap:20px; align-items:start; min-height:80vh">
+
+  <!-- ── LEFT SIDEBAR: table list ───────────────────────────── -->
+  <div style="position:sticky; top:90px">
+
+    <!-- DB Info card -->
+    <div class="card" style="padding:14px; margin-bottom:16px">
+      <p style="font-size:.65rem; color:var(--accent-light); font-weight:700; text-transform:uppercase; letter-spacing:.08em; margin-bottom:8px">Database Info</p>
+      <p style="font-size:.78rem; color:var(--text-secondary)"><span style="color:var(--text-muted)">Engine:</span> MySQL</p>
+      <p style="font-size:.78rem; color:var(--text-secondary)"><span style="color:var(--text-muted)">Schema:</span> {{ schema_user }}</p>
+      <p style="font-size:.78rem; color:var(--text-secondary)"><span style="color:var(--text-muted)">DB Name:</span> {{ db_name }}</p>
+      <p style="font-size:.78rem; color:var(--text-secondary)"><span style="color:var(--text-muted)">Tables:</span> {{ tables|length }}</p>
+      <p style="font-size:.78rem; color:var(--text-secondary)"><span style="color:var(--text-muted)">Routines / triggers:</span> {{ plsql_objects|length }}</p>
+    </div>
+
+    <!-- Tables list -->
+    <div class="card" style="padding:0; max-height:60vh; overflow-y:auto">
+      <div style="padding:12px 16px; border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--bg-secondary)">
+        <p style="font-size:.7rem; color:var(--text-muted); font-weight:600; text-transform:uppercase">Tables ({{ tables|length }})</p>
+      </div>
+      {% for t in tables %}
+      {# t: table_name, num_rows, last_analyzed, status, created, last_ddl_time, live_count #}
+      <a href="{{ url_for('admin.db_explorer_table', table_name=t[0]) }}"
+         style="display:flex; justify-content:space-between; align-items:center;
+                padding:10px 16px; text-decoration:none; border-bottom:1px solid rgba(255,255,255,.04);
+                {% if selected_table == t[0] %}background:var(--accent-glow);{% endif %}
+                transition:background .15s">
+        <span style="font-size:.82rem; font-weight:{% if selected_table == t[0] %}700{% else %}500{% endif %};
+                     color:{% if selected_table == t[0] %}var(--accent-light){% else %}var(--text-secondary){% endif %}">
+          {{ t[0] }}
+        </span>
+        <span style="font-size:.7rem; background:rgba(124,58,237,.15); color:var(--accent-light);
+                     padding:2px 8px; border-radius:10px; font-weight:600">
+          {{ t[6] }}
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ── RIGHT: main content area ───────────────────────────── -->
+  <div>
+    {% if selected_table %}
+    <!-- ══ TABLE VIEWER ══ -->
+    <div style="margin-bottom:16px; display:flex; align-items:center; gap:12px">
+      <h2 style="font-size:1.3rem; font-weight:800">{{ selected_table }}</h2>
+      <span class="badge badge-confirmed">{{ table_rows|length }} rows shown</span>
+      {% if table_rows|length == 200 %}
+      <span class="badge badge-warning" style="font-size:.65rem">Limited to 200</span>
+      {% endif %}
+      <a href="{{ url_for('admin.db_explorer') }}" class="btn btn-secondary btn-sm" style="margin-left:auto">← Back to Overview</a>
+    </div>
+
+    <!-- Column schema -->
+    <div class="card" style="padding:0; margin-bottom:20px">
+      <div style="padding:12px 16px; border-bottom:1px solid var(--border); display:flex; gap:12px; align-items:center">
+        <span style="font-size:.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase">Column Schema</span>
+        <span style="font-size:.7rem; color:var(--text-muted)">{{ columns.get(selected_table, [])|length }} columns</span>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>#</th><th>Column</th><th>Data Type</th><th>Length/Precision</th><th>Nullable</th><th>Default</th></tr>
+          </thead>
+          <tbody>
+            {% for col in columns.get(selected_table, []) %}
+            {# col: table_name, col_name, data_type, length, precision, scale, nullable, default, col_id #}
+            <tr>
+              <td style="color:var(--text-muted)">{{ col[8] }}</td>
+              <td style="font-weight:600; color:var(--accent-light)">{{ col[1] }}</td>
+              <td>
+                <span style="background:rgba(59,130,246,.12); color:#93c5fd; padding:2px 8px; border-radius:4px; font-size:.75rem; font-weight:600">
+                  {{ col[2] }}
+                </span>
+              </td>
+              <td style="font-size:.8rem; color:var(--text-secondary)">
+                {% if col[4] %}{{ col[4] }}{% if col[5] %},{{ col[5] }}{% endif %}
+                {% elif col[3] %}{{ col[3] }}{% else %}—{% endif %}
+              </td>
+              <td>
+                {% if col[6] == 'Y' %}
+                <span style="color:var(--text-muted); font-size:.75rem">NULL</span>
+                {% else %}
+                <span style="color:var(--danger); font-size:.75rem; font-weight:600">NOT NULL</span>
+                {% endif %}
+              </td>
+              <td style="font-size:.75rem; color:var(--text-muted)">{{ col[7] or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Constraints for this table -->
+    {% set tcons = constraints.get(selected_table, []) %}
+    {% if tcons %}
+    <div class="card" style="padding:0; margin-bottom:20px">
+      <div style="padding:12px 16px; border-bottom:1px solid var(--border)">
+        <span style="font-size:.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase">Constraints</span>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Name</th><th>Type</th><th>Column</th><th>Details</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for c in tcons %}
+            {# c: table_name, constraint_name, type, col_name, search_condition, r_constraint, status #}
+            <tr>
+              <td style="font-size:.78rem; color:var(--text-muted)">{{ c[1] }}</td>
+              <td>
+                {% set ct = c[2] %}
+                {% set ct_label = {'P':'PRIMARY KEY','U':'UNIQUE','R':'FOREIGN KEY','C':'CHECK'}.get(ct, ct) %}
+                {% set ct_color = {'P':'var(--accent-light)','U':'var(--success)','R':'var(--info)','C':'var(--warning)'}.get(ct,'var(--text-muted)') %}
+                <span style="color:{{ ct_color }}; font-size:.72rem; font-weight:700">{{ ct_label }}</span>
+              </td>
+              <td style="font-weight:600; font-size:.82rem">{{ c[3] }}</td>
+              <td style="font-size:.75rem; color:var(--text-muted); max-width:220px">
+                {% if c[4] %}{{ c[4][:60] }}{% elif c[5] %}REF: {{ c[5] }}{% else %}—{% endif %}
+              </td>
+              <td><span class="badge {% if c[6]=='ENABLED' %}badge-confirmed{% else %}badge-cancelled{% endif %}">{{ c[6] }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Table data -->
+    <div class="card" style="padding:0">
+      <div style="padding:12px 20px; border-bottom:1px solid var(--border); display:flex; gap:12px; align-items:center">
+        <span style="font-size:.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase">Table Data</span>
+        <span style="font-size:.7rem; color:var(--text-muted)">First 200 rows</span>
+      </div>
+      {% if table_rows %}
+      <div style="overflow-x:auto; overflow-y:auto; max-height:400px">
+        <table class="table" style="font-size:.78rem; min-width:max-content">
+          <thead>
+            <tr>
+              {% for col_name in table_col_names %}
+              <th style="white-space:nowrap">{{ col_name }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in table_rows %}
+            <tr>
+              {% for cell in row %}
+              <td style="white-space:nowrap; max-width:200px; overflow:hidden; text-overflow:ellipsis"
+                  title="{{ cell }}">
+                {% if cell is none %}
+                <span style="color:var(--text-muted); font-style:italic">NULL</span>
+                {% else %}
+                {{ cell }}
+                {% endif %}
+              </td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:32px">
+        <div class="empty-icon">📭</div>
+        <p class="empty-title">Table is Empty</p>
+      </div>
+      {% endif %}
+    </div>
+
+    {% else %}
+    <!-- ══ OVERVIEW MODE ══ -->
+
+    <!-- Table overview grid -->
+    <h3 style="font-size:1rem; font-weight:700; margin-bottom:16px">📋 Tables Overview</h3>
+    <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px; margin-bottom:28px">
+      {% for t in tables %}
+      <a href="{{ url_for('admin.db_explorer_table', table_name=t[0]) }}"
+         class="card" style="text-decoration:none; padding:16px; transition:all .2s">
+        <div style="font-size:1.2rem; margin-bottom:6px">📋</div>
+        <div style="font-weight:700; font-size:.85rem; color:var(--text-primary); margin-bottom:4px">{{ t[0] }}</div>
+        <div style="font-size:.72rem; color:var(--text-muted)">
+          <span style="color:var(--accent-light); font-weight:700">{{ t[6] }} rows</span>
+          &nbsp;|&nbsp; {{ columns.get(t[0], [])|length }} cols
+        </div>
+        <div style="font-size:.68rem; color:var(--text-muted); margin-top:4px">Created {{ t[4] | datefmt }}</div>
+      </a>
+      {% endfor %}
+    </div>
+
+    <!-- PL/SQL Objects -->
+    <h3 style="font-size:1rem; font-weight:700; margin-bottom:16px">⚙️ Stored routines &amp; triggers</h3>
+    <div class="card" style="padding:0; margin-bottom:28px">
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Name</th><th>Type</th><th>Status</th><th>Created</th><th>Last Modified</th></tr></thead>
+          <tbody>
+            {% for obj in plsql_objects %}
+            {# obj: name, type, status, created, last_ddl_time #}
+            <tr>
+              <td style="font-weight:600; color:var(--accent-light)">{{ obj[0] }}</td>
+              <td>
+                {% set type_icons = {'FUNCTION':'🔢','PROCEDURE':'⚙️','TRIGGER':'⚡','PACKAGE':'📦','PACKAGE BODY':'📦'} %}
+                <span style="font-size:.78rem">{{ type_icons.get(obj[1],'📄') }} {{ obj[1] }}</span>
+              </td>
+              <td>
+                <span class="badge {% if obj[2] == 'VALID' %}badge-confirmed{% else %}badge-cancelled{% endif %}">
+                  {{ obj[2] }}
+                </span>
+              </td>
+              <td style="font-size:.78rem; color:var(--text-muted)">{{ obj[3] | datefmt }}</td>
+              <td style="font-size:.78rem; color:var(--text-muted)">{{ obj[4] | datefmt }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Sequences -->
+    <h3 style="font-size:1rem; font-weight:700; margin-bottom:16px">🔢 Auto-increment (next value)</h3>
+    <div class="card" style="padding:0; margin-bottom:28px">
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Sequence</th><th>Min</th><th>Max</th><th>Increment</th><th>Last Number</th><th>Cache</th></tr></thead>
+          <tbody>
+            {% for s in sequences %}
+            <tr>
+              <td style="font-weight:600; color:var(--accent-light)">{{ s[0] }}</td>
+              <td>{{ s[1] }}</td>
+              <td style="color:var(--text-muted)">{{ s[2] }}</td>
+              <td>{{ s[3] }}</td>
+              <td style="font-weight:700; color:var(--success)">{{ s[4] }}</td>
+              <td>{{ s[5] }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Full column metadata -->
+    <h3 style="font-size:1rem; font-weight:700; margin-bottom:16px">🔍 Full Column Metadata</h3>
+    <div class="card" style="padding:0">
+      <div class="table-wrap" style="max-height:500px; overflow-y:auto">
+        <table class="table" style="font-size:.78rem">
+          <thead><tr><th>Table</th><th>#</th><th>Column</th><th>Type</th><th>Length</th><th>Nullable</th><th>Default</th></tr></thead>
+          <tbody>
+            {% for tname, tcols in columns.items() %}
+            {% for col in tcols %}
+            <tr>
+              {% if loop.first %}
+              <td style="font-weight:700; color:var(--accent-light); vertical-align:top" rowspan="{{ tcols|length }}">
+                <a href="{{ url_for('admin.db_explorer_table', table_name=tname) }}"
+                   style="text-decoration:none; color:var(--accent-light)">{{ tname }}</a>
+              </td>
+              {% endif %}
+              <td style="color:var(--text-muted)">{{ col[8] }}</td>
+              <td style="font-weight:600">{{ col[1] }}</td>
+              <td><span style="background:rgba(59,130,246,.1); color:#93c5fd; padding:1px 6px; border-radius:3px; font-size:.72rem">{{ col[2] }}</span></td>
+              <td>{% if col[4] %}{{ col[4] }}{% if col[5] %},{{ col[5] }}{% endif %}{% elif col[3] %}{{ col[3] }}{% else %}—{% endif %}</td>
+              <td style="color:{% if col[6]=='N' %}var(--danger){% else %}var(--text-muted){% endif %}; font-weight:{% if col[6]=='N' %}700{% else %}400{% endif %}">
+                {{ 'NOT NULL' if col[6]=='N' else 'NULL' }}
+              </td>
+              <td style="color:var(--text-muted)">{{ col[7] or '—' }}</td>
+            </tr>
+            {% endfor %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

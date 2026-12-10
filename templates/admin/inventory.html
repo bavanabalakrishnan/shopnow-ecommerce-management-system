@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Inventory{% endblock %}
+{% block topbar_title %}🏭 Inventory{% endblock %}
+
+{% block content %}
+{% if low_stock %}
+<div style="background:rgba(245,158,11,.1); border:1px solid rgba(245,158,11,.3); border-radius:var(--radius-md); padding:16px; margin-bottom:24px">
+  <p style="color:var(--warning); font-weight:600">⚠ {{ low_stock|length }} product(s) below threshold of 20 units</p>
+</div>
+{% endif %}
+
+<div class="card" style="padding:0">
+  <div style="padding:20px 24px; border-bottom:1px solid var(--border)">
+    <h3 class="card-title mb-0">All Inventory</h3>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Product #</th><th>Name</th><th>Category</th><th>In Stock</th><th>Reorder At</th><th>Last Updated</th><th>Status</th><th>Update</th></tr>
+      </thead>
+      <tbody>
+        {% for row in inventory %}
+        {# row: product_id, name, qty, reorder_level, last_updated, category, stock_status #}
+        <tr>
+          <td style="color:var(--text-muted)">#{{ row[0] }}</td>
+          <td style="font-weight:600">{{ row[1] }}</td>
+          <td>{{ row[5] }}</td>
+          <td style="font-weight:700; color:{% if row[2] == 0 %}var(--danger){% elif row[6]=='LOW' %}var(--warning){% else %}var(--success){% endif %}">
+            {{ row[2] }}
+          </td>
+          <td>{{ row[3] }}</td>
+          <td style="font-size:.8rem; color:var(--text-muted)">{{ row[4] | datefmt }}</td>
+          <td><span class="badge badge-{{ 'cancelled' if row[2]==0 else ('pending' if row[6]=='LOW' else 'confirmed') }}">{{ 'OUT' if row[2]==0 else row[6] }}</span></td>
+          <td>
+            <form method="POST" action="{{ url_for('admin.update_stock') }}" style="display:flex; gap:6px; align-items:center">
+              <input type="hidden" name="product_id" value="{{ row[0] }}">
+              <input type="number" name="new_qty" class="form-control" value="{{ row[2] }}" min="0" style="width:75px; padding:6px 8px">
+              <button type="submit" class="btn btn-success btn-sm">✓</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Low stock cards -->
+{% if low_stock %}
+<div style="margin-top:28px">
+  <h3 style="margin-bottom:16px; font-size:1rem; font-weight:700">⚠ Items below threshold (low-stock report)</h3>
+  <div class="products-grid">
+    {% for item in low_stock %}
+    {# item: product_id, name, qty, reorder_level, units_needed, category, supplier, supplier_email, supplier_phone #}
+    <div class="card">
+      <p style="font-size:.7rem; color:var(--accent-light); font-weight:600; margin-bottom:6px">{{ item[5] }}</p>
+      <p style="font-weight:700; margin-bottom:8px">{{ item[1] }}</p>
+      <div style="display:flex; justify-content:space-between; font-size:.85rem; margin-bottom:8px">
+        <span style="color:var(--text-muted)">In Stock</span>
+        <span style="font-weight:700; color:{% if item[2] == 0 %}var(--danger){% else %}var(--warning){% endif %}">{{ item[2] }}</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:.85rem; margin-bottom:8px">
+        <span style="color:var(--text-muted)">Need</span>
+        <span style="font-weight:700; color:var(--success)">+{{ item[4] }}</span>
+      </div>
+      <div style="font-size:.75rem; color:var(--text-muted); padding-top:8px; border-top:1px solid var(--border)">
+        🏭 {{ item[6] }}<br>📧 {{ item[7] }}<br>📞 {{ item[8] }}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

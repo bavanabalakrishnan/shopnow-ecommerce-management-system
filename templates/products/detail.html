@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% block title %}{{ product[1] }}{% endblock %}
+{% block topbar_title %}{{ product[1] }}{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('products.list_products') }}" class="btn btn-secondary btn-sm">← All Products</a>
+{% endblock %}
+
+{% block content %}
+{# product: product_id, name, description, price, image_url,
+             category_name, supplier_name, quantity_in_stock #}
+<div class="product-detail-layout">
+  <!-- Product Image -->
+  <div class="product-detail-image-wrap">
+    <img class="product-detail-img"
+         src="{{ product[4] or 'https://placehold.co/600x450/1a1a2e/7c3aed?text=No+Image' }}"
+         alt="{{ product[1] }}">
+  </div>
+
+  <!-- Product Info -->
+  <div class="product-detail-info">
+    <p class="product-category" style="margin-bottom:8px">{{ product[5] }}</p>
+    <h2 style="font-size:1.8rem; font-weight:800; margin-bottom:12px; color:#f1f5f9">{{ product[1] }}</h2>
+
+    <div style="display:flex; align-items:center; gap:16px; margin-bottom:20px">
+      <span class="product-price" style="font-size:2rem">{{ product[3] | currency }}</span>
+      <span class="badge badge-{{ 'delivered' if stock_status == 'AVAILABLE' else ('cancelled' if stock_status == 'INSUFFICIENT' else 'pending') }}"
+            style="font-size:.8rem; padding:6px 14px">
+        {% if stock_status == 'AVAILABLE' %}✓ In Stock
+        {% elif stock_status == 'INSUFFICIENT' %}⚠ Low Stock
+        {% else %}✕ Unavailable
+        {% endif %}
+      </span>
+    </div>
+
+    {% if product[2] %}
+    <div class="card" style="margin-bottom:24px">
+      <h4 class="card-title">📋 Description</h4>
+      <p style="color:#94a3b8; line-height:1.7; font-size:.9rem">{{ product[2] }}</p>
+    </div>
+    {% endif %}
+
+    <div class="card" style="margin-bottom:24px">
+      <h4 class="card-title">📦 Product Details</h4>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:.875rem">
+        <div>
+          <span style="color:#64748b; font-size:.75rem; text-transform:uppercase; letter-spacing:.06em">Category</span>
+          <p style="font-weight:600; margin-top:4px; color:#f1f5f9">{{ product[5] }}</p>
+        </div>
+        <div>
+          <span style="color:#64748b; font-size:.75rem; text-transform:uppercase; letter-spacing:.06em">Supplier</span>
+          <p style="font-weight:600; margin-top:4px; color:#f1f5f9">{{ product[6] }}</p>
+        </div>
+        <div>
+          <span style="color:#64748b; font-size:.75rem; text-transform:uppercase; letter-spacing:.06em">Stock</span>
+          <p style="font-weight:600; margin-top:4px; color:#f1f5f9">{{ product[7] }} units</p>
+        </div>
+        <div>
+          <span style="color:#64748b; font-size:.75rem; text-transform:uppercase; letter-spacing:.06em">Availability</span>
+          <p style="font-weight:600; margin-top:4px" class="{{ 'text-success' if stock_status == 'AVAILABLE' else 'text-danger' }}">{{ stock_status }}</p>
+        </div>
+      </div>
+    </div>
+
+    {% if product[7] > 0 %}
+    <form method="POST" action="{{ url_for('cart.add_to_cart') }}">
+      <input type="hidden" name="product_id" value="{{ product[0] }}">
+      <div style="display:flex; gap:12px; align-items:center;">
+        <div style="display:flex; align-items:center; gap:8px">
+          <label class="form-label" style="margin:0; white-space:nowrap">Qty:</label>
+          <input type="number" name="quantity" value="1" min="1" max="{{ product[7] }}"
+                 class="form-control" style="width:80px; text-align:center">
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg" style="flex:1">
+          🛒 Add to Cart
+        </button>
+      </div>
+    </form>
+    {% else %}
+    <button class="btn btn-secondary btn-lg btn-block" disabled>Out of Stock</button>
+    {% endif %}
+  </div>
+</div>
+
+<style>
+.product-detail-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: start;
+}
+.product-detail-image-wrap {
+  position: sticky;
+  top: 100px;
+}
+.product-detail-img {
+  width: 100%;
+  border-radius: 16px;
+  background: #13132b;
+  border: 1px solid rgba(255,255,255,0.10);
+  aspect-ratio: 4/3;
+  object-fit: cover;
+}
+@media (max-width: 900px) {
+  .product-detail-layout {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .product-detail-image-wrap {
+    position: static;
+  }
+}
+</style>
+{% endblock %}

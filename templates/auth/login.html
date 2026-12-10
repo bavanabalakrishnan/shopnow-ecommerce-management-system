@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}Login{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+  <!-- Hero side -->
+  <div class="auth-hero">
+    <div class="auth-hero-title">ShopNow 🛍️</div>
+    <p class="auth-hero-desc">
+      Your complete E-Commerce experience.<br>
+      Browse products, manage orders, and more.
+    </p>
+    <div style="margin-top:48px; display:grid; gap:16px; width:100%; max-width:280px">
+      <div class="card" style="padding:16px">
+        <div style="font-size:1.5rem; margin-bottom:8px">🛒</div>
+        <div style="font-weight:600; font-size:.9rem">Easy Shopping</div>
+        <div style="color:var(--text-muted); font-size:.8rem">Browse & add items to cart instantly</div>
+      </div>
+      <div class="card" style="padding:16px">
+        <div style="font-size:1.5rem; margin-bottom:8px">📦</div>
+        <div style="font-weight:600; font-size:.9rem">Track Orders</div>
+        <div style="color:var(--text-muted); font-size:.8rem">Real-time order and shipment tracking</div>
+      </div>
+      <div class="card" style="padding:16px">
+        <div style="font-size:1.5rem; margin-bottom:8px">🔒</div>
+        <div style="font-weight:600; font-size:.9rem">Secure Payments</div>
+        <div style="color:var(--text-muted); font-size:.8rem">Multiple payment methods supported</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form side -->
+  <div class="auth-form-wrap">
+    <div class="auth-form">
+      <h2 class="auth-form-title">Welcome back 👋</h2>
+      <p class="auth-form-sub">Sign in to your account to continue shopping.</p>
+
+      <form method="POST" action="{{ url_for('auth.login') }}">
+        <!-- Role toggle -->
+        <div style="display:flex; gap:8px; margin-bottom:24px;">
+          <label style="flex:1">
+            <input type="radio" name="role" value="customer" checked style="display:none" id="role-customer">
+            <div class="method-btn" id="btn-customer" onclick="selectRole('customer')" style="height:auto; padding:10px">
+              <span>🛍️</span>
+              <span class="method-label">Customer</span>
+            </div>
+          </label>
+          <label style="flex:1">
+            <input type="radio" name="role" value="admin" style="display:none" id="role-admin">
+            <div class="method-btn" id="btn-admin" onclick="selectRole('admin')" style="height:auto; padding:10px">
+              <span>⚙️</span>
+              <span class="method-label">Admin</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" id="email-label">Email Address</label>
+          <input type="text" name="email" class="form-control" placeholder="you@example.com" required autofocus>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block" style="margin-top:8px">
+          Sign In →
+        </button>
+      </form>
+
+      <div class="divider"></div>
+      <p style="text-align:center; color:var(--text-muted); font-size:.875rem">
+        Don't have an account?
+        <a href="{{ url_for('auth.register') }}" style="color:var(--accent-light); font-weight:600; text-decoration:none"> Register</a>
+      </p>
+
+      <div style="margin-top:24px; padding:14px; background:rgba(124,58,237,.08); border:1px solid rgba(124,58,237,.2); border-radius:var(--radius-sm)">
+        <p style="font-size:.75rem; color:var(--text-muted); margin-bottom:6px">🔑 Demo credentials:</p>
+        <p style="font-size:.75rem; color:var(--text-secondary)">Customer: <code>arjun@email.com</code> / <code>customer1</code></p>
+        <p style="font-size:.75rem; color:var(--text-secondary)">Admin: <code>admin</code> / <code>admin123</code></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function selectRole(role) {
+  ['customer','admin'].forEach(r => {
+    document.getElementById('btn-' + r).classList.toggle('selected', r === role);
+  });
+  const label = document.getElementById('email-label');
+  label.textContent = role === 'admin' ? 'Username' : 'Email Address';
+  const emailInput = document.querySelector('input[name=email]');
+  emailInput.placeholder = role === 'admin' ? 'admin' : 'you@example.com';
+  emailInput.type = role === 'admin' ? 'text' : 'email';
+}
+document.getElementById('btn-customer').classList.add('selected');
+</script>
+{% endblock %}

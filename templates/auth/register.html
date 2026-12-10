@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Register{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+  <div class="auth-hero">
+    <div class="auth-hero-title">Join ShopNow 🚀</div>
+    <p class="auth-hero-desc">Create your account and start shopping from thousands of products.</p>
+    <div style="margin-top:32px; font-size:3rem">🛍️</div>
+  </div>
+
+  <div class="auth-form-wrap">
+    <div class="auth-form">
+      <h2 class="auth-form-title">Create Account</h2>
+      <p class="auth-form-sub">Fill in your details to get started.</p>
+
+      <form method="POST" action="{{ url_for('auth.register') }}">
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input type="text" name="full_name" class="form-control" placeholder="Arjun Mehta" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address *</label>
+          <input type="email" name="email" class="form-control" placeholder="you@example.com" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password *</label>
+          <input type="password" name="password" class="form-control" placeholder="Min 6 characters" minlength="6" required>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input type="tel" name="phone" class="form-control" placeholder="9876543210">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Delivery Address</label>
+          <textarea name="address" class="form-control" placeholder="Street, City, State, PIN" rows="3"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block">
+          Create Account →
+        </button>
+      </form>
+
+      <div class="divider"></div>
+      <p style="text-align:center; color:var(--text-muted); font-size:.875rem">
+        Already have an account?
+        <a href="{{ url_for('auth.login') }}" style="color:var(--accent-light); font-weight:600; text-decoration:none"> Sign In</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Returns Management{% endblock %}
+{% block topbar_title %}↩ Returns Management{% endblock %}
+
+{% block content %}
+<div class="card" style="padding:0">
+  <div style="padding:20px 24px; border-bottom:1px solid var(--border)">
+    <h3 class="card-title mb-0">{{ returns|length }} Return Request{{ 's' if returns|length != 1 }}</h3>
+  </div>
+  {% if returns %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Return #</th><th>Customer</th><th>Order #</th><th>Product</th><th>Reason</th><th>Date</th><th>Status</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for r in returns %}
+        {# r: return_id, full_name, order_id, product_name, reason, request_date, status #}
+        <tr>
+          <td>#{{ r[0] }}</td>
+          <td>{{ r[1] }}</td>
+          <td>#{{ r[2] }}</td>
+          <td style="font-weight:500; max-width:150px">{{ r[3] }}</td>
+          <td style="font-size:.8rem; color:var(--text-secondary); max-width:180px">{{ r[4] }}</td>
+          <td>{{ r[5] | datefmt }}</td>
+          <td><span class="badge badge-{{ r[6].lower() }}">{{ r[6] }}</span></td>
+          <td>
+            {% if r[6] == 'PENDING' %}
+            <div class="d-flex gap-2">
+              <form method="POST" action="{{ url_for('admin.approve_return', return_id=r[0]) }}">
+                <button type="submit" class="btn btn-success btn-sm" data-confirm="Approve return? Inventory will be restored.">✓ Approve</button>
+              </form>
+              <form method="POST" action="{{ url_for('admin.reject_return', return_id=r[0]) }}">
+                <button type="submit" class="btn btn-danger btn-sm" data-confirm="Reject this return?">✗ Reject</button>
+              </form>
+            </div>
+            {% else %}
+            <span style="color:var(--text-muted); font-size:.8rem">Processed</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state" style="padding:60px">
+    <div class="empty-icon">✅</div>
+    <p class="empty-title">No Return Requests</p>
+    <p class="empty-desc">No customers have submitted return requests.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

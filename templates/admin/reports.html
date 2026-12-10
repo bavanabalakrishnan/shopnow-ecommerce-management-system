@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Reports{% endblock %}
+{% block topbar_title %}📈 Reports{% endblock %}
+
+{% block content %}
+<!-- Date range filter -->
+<div class="card" style="margin-bottom:24px">
+  <h3 class="card-title">Sales Report Filter</h3>
+  <form method="POST" action="{{ url_for('admin.reports') }}" style="display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap">
+    <div class="form-group" style="flex:1; margin-bottom:0; min-width:160px">
+      <label class="form-label">From Date</label>
+      <input type="date" name="from_date" class="form-control" value="{{ from_date }}">
+    </div>
+    <div class="form-group" style="flex:1; margin-bottom:0; min-width:160px">
+      <label class="form-label">To Date</label>
+      <input type="date" name="to_date" class="form-control" value="{{ to_date }}">
+    </div>
+    <button type="submit" class="btn btn-primary">📊 Generate Report</button>
+  </form>
+</div>
+
+<!-- Sales Summary (cursor: rpt_sales_summary) -->
+<div class="card" style="margin-bottom:24px; padding:0">
+  <div style="padding:20px 24px; border-bottom:1px solid var(--border)">
+    <h3 class="card-title mb-0">📊 Sales by Category</h3>
+    <p style="color:var(--text-muted); font-size:.8rem; margin-top:4px">Generated via <code>rpt_sales_summary</code> cursor procedure</p>
+  </div>
+  {% if sales_data %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Category</th><th>Orders</th><th>Units Sold</th><th>Total Revenue</th><th>Avg Unit Price</th></tr>
+      </thead>
+      <tbody>
+        {% set ns = namespace(total_rev=0, total_units=0) %}
+        {% for row in sales_data %}
+        {# row: category, total_orders, total_units_sold, total_revenue, avg_unit_price #}
+        {% set ns.total_rev = ns.total_rev + row[3] %}
+        {% set ns.total_units = ns.total_units + row[2] %}
+        <tr>
+          <td style="font-weight:600">{{ row[0] }}</td>
+          <td>{{ row[1] }}</td>
+          <td>{{ row[2] }}</td>
+          <td style="font-weight:700; color:var(--accent-light)">{{ row[3] | currency }}</td>
+          <td>{{ row[4] | currency }}</td>
+        </tr>
+        {% endfor %}
+        <tr style="background:rgba(124,58,237,.08)">
+          <td style="font-weight:700">TOTAL</td>
+          <td></td>
+          <td style="font-weight:700">{{ ns.total_units }}</td>
+          <td style="font-weight:800; color:var(--success)">{{ ns.total_rev | currency }}</td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state" style="padding:40px">
+    <div class="empty-icon">📊</div>
+    <p class="empty-title">No Sales Data</p>
+    <p class="empty-desc">No completed orders found in this date range.</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Low stock (cursor: rpt_low_stock) -->
+<div class="card" style="padding:0">
+  <div style="padding:20px 24px; border-bottom:1px solid var(--border)">
+    <h3 class="card-title mb-0">⚠ Low Stock Report (≤ 10 units)</h3>
+    <p style="color:var(--text-muted); font-size:.8rem; margin-top:4px">Generated via <code>rpt_low_stock</code> cursor procedure</p>
+  </div>
+  {% if low_stock %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Product</th><th>Category</th><th>In Stock</th><th>Reorder At</th><th>Units Needed</th><th>Supplier</th><th>Contact</th></tr>
+      </thead>
+      <tbody>
+        {% for item in low_stock %}
+        {# item: product_id, name, qty, reorder_level, units_needed, category, supplier, email, phone #}
+        <tr>
+          <td style="font-weight:600">{{ item[1] }}</td>
+          <td>{{ item[5] }}</td>
+          <td style="font-weight:700; color:{% if item[2]==0 %}var(--danger){% else %}var(--warning){% endif %}">{{ item[2] }}</td>
+          <td>{{ item[3] }}</td>
+          <td style="color:var(--success); font-weight:600">+{{ item[4] }}</td>
+          <td>{{ item[6] }}</td>
+          <td style="font-size:.75rem; color:var(--text-muted)">{{ item[7] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state" style="padding:40px">
+    <div class="empty-icon">✅</div>
+    <p class="empty-title">All Stock Levels OK</p>
+    <p class="empty-desc">No products below the threshold of 10 units.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}My Orders{% endblock %}
+{% block topbar_title %}📦 My Orders{% endblock %}
+
+{% block content %}
+{% if orders %}
+<div class="card" style="padding:0">
+  <div style="padding:20px 24px; border-bottom:1px solid var(--border)">
+    <h2 class="card-title mb-0">Order History</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Order #</th><th>Date</th><th>Status</th>
+          <th>Total</th><th>Payment</th><th>Tracking</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in orders %}
+        {# o: order_id, order_date, status, total_amount, shipping_address,
+              pay_method, pay_status, tracking_number, shipment_status #}
+        <tr>
+          <td><strong>#{{ o[0] }}</strong></td>
+          <td>{{ o[1] | datefmt }}</td>
+          <td><span class="badge badge-{{ o[2].lower() }}">{{ o[2] }}</span></td>
+          <td style="font-weight:700; color:var(--accent-light)">{{ o[3] | currency }}</td>
+          <td>
+            <span style="font-size:.8rem; color:var(--text-secondary)">{{ o[5] }}</span>
+            <span class="badge badge-{{ 'confirmed' if o[6] == 'COMPLETED' else 'pending' }}" style="margin-left:4px; font-size:.65rem">
+              {{ o[6] }}
+            </span>
+          </td>
+          <td style="font-size:.8rem; color:var(--text-muted)">{{ o[7] }}</td>
+          <td>
+            <div class="d-flex gap-2">
+              <a href="{{ url_for('orders.order_detail', order_id=o[0]) }}"
+                 class="btn btn-secondary btn-sm">View</a>
+              {% if o[2] == 'PENDING' %}
+              <a href="{{ url_for('payments.payment_form', order_id=o[0]) }}"
+                 class="btn btn-primary btn-sm">Pay</a>
+              {% endif %}
+              {% if o[2] not in ('CANCELLED','SHIPPED','DELIVERED') %}
+              <form method="POST" action="{{ url_for('orders.cancel_order', order_id=o[0]) }}" style="margin:0">
+                <button type="submit" class="btn btn-danger btn-sm"
+                        data-confirm="Are you sure you want to CANCEL order #{{ o[0] }}? Click OK to proceed.">Cancel</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% else %}
+<div class="empty-state" style="margin-top:60px">
+  <div class="empty-icon">📦</div>
+  <p class="empty-title">No Orders Yet</p>
+  <p class="empty-desc">Start shopping to place your first order!</p>
+  <a href="{{ url_for('products.list_products') }}" class="btn btn-primary" style="margin-top:20px">Browse Products</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}My Returns{% endblock %}
+{% block topbar_title %}↩ Returns{% endblock %}
+
+{% block content %}
+{% if returns %}
+<div class="card" style="padding:0">
+  <div style="padding:20px 24px; border-bottom:1px solid var(--border)">
+    <h2 class="card-title mb-0">Return Requests</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Return #</th><th>Order #</th><th>Product</th><th>Reason</th><th>Date</th><th>Status</th><th>Approved</th></tr>
+      </thead>
+      <tbody>
+        {% for r in returns %}
+        {# r: return_id, order_id, product_name, reason, request_date, status, approved_date #}
+        <tr>
+          <td>#{{ r[0] }}</td>
+          <td><a href="{{ url_for('orders.order_detail', order_id=r[1]) }}" style="color:var(--accent-light)">#{{ r[1] }}</a></td>
+          <td style="font-weight:500">{{ r[2] }}</td>
+          <td style="max-width:200px; color:var(--text-secondary); font-size:.85rem">{{ r[3] }}</td>
+          <td>{{ r[4] | datefmt }}</td>
+          <td><span class="badge badge-{{ r[5].lower() }}">{{ r[5] }}</span></td>
+          <td>{{ r[6] | datefmt if r[6] else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty-state" style="margin-top:60px">
+  <div class="empty-icon">↩️</div>
+  <p class="empty-title">No Return Requests</p>
+  <p class="empty-desc">You haven't made any return requests yet.</p>
+  <a href="{{ url_for('orders.order_history') }}" class="btn btn-primary" style="margin-top:20px">View Orders</a>
+</div>
+{% endif %}
+{% endblock %}

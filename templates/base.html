@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}ShopNow{% endblock %} | E-Commerce System</title>
+  <meta name="description" content="{% block meta_description %}ShopNow - Modern E-Commerce Order & Inventory Management{% endblock %}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛍️</text></svg>">
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+<!-- Flash messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="alerts">
+  {% for cat, msg in messages %}
+  <div class="alert alert-{{ 'error' if cat == 'error' else cat }}" role="alert">
+    <span>{{ '✓' if cat == 'success' else ('⚠' if cat in ('error','warning') else 'ℹ') }}</span>
+    {{ msg }}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+{% if session.user_id %}
+<!-- Authenticated layout with sidebar -->
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <a href="{{ url_for('products.list_products') if not session.is_admin else url_for('admin.dashboard') }}">
+        <div class="logo-icon">🛍️</div>
+        <span>ShopNow</span>
+      </a>
+    </div>
+
+    <nav class="sidebar-nav">
+      {% if not session.is_admin %}
+      <!-- Customer Nav -->
+      <p class="nav-section-title">Shop</p>
+      <a href="{{ url_for('products.list_products') }}" class="nav-item {% if request.endpoint == 'products.list_products' %}active{% endif %}">
+        <span class="icon">🏪</span> Products
+      </a>
+      <a href="{{ url_for('cart.view_cart') }}" class="nav-item {% if request.endpoint == 'cart.view_cart' %}active{% endif %}">
+        <span class="icon">🛒</span> My Cart
+      </a>
+
+      <p class="nav-section-title">Account</p>
+      <a href="{{ url_for('orders.order_history') }}" class="nav-item {% if 'order' in (request.endpoint or '') %}active{% endif %}">
+        <span class="icon">📦</span> My Orders
+      </a>
+      <a href="{{ url_for('returns.list_returns') }}" class="nav-item {% if 'return' in (request.endpoint or '') %}active{% endif %}">
+        <span class="icon">↩️</span> Returns
+      </a>
+
+      {% else %}
+      <!-- Admin Nav -->
+      <p class="nav-section-title">Admin Panel</p>
+      <a href="{{ url_for('admin.dashboard') }}" class="nav-item {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+        <span class="icon">📊</span> Dashboard
+      </a>
+      <a href="{{ url_for('admin.manage_products') }}" class="nav-item {% if 'product' in (request.endpoint or '') %}active{% endif %}">
+        <span class="icon">📦</span> Products
+      </a>
+      <a href="{{ url_for('admin.manage_inventory') }}" class="nav-item {% if 'inventory' in (request.endpoint or '') %}active{% endif %}">
+        <span class="icon">🏭</span> Inventory
+      </a>
+      <a href="{{ url_for('admin.manage_orders') }}" class="nav-item {% if 'order' in (request.endpoint or '') %}active{% endif %}">
+        <span class="icon">🛒</span> Orders
+      </a>
+      <a href="{{ url_for('admin.manage_returns') }}" class="nav-item {% if 'return' in (request.endpoint or '') %}active{% endif %}">
+        <span class="icon">↩️</span> Returns
+      </a>
+      <a href="{{ url_for('admin.reports') }}" class="nav-item {% if 'report' in (request.endpoint or '') %}active{% endif %}">
+        <span class="icon">📈</span> Reports
+      </a>
+      <a href="{{ url_for('admin.db_explorer') }}" class="nav-item {% if 'db_explorer' in (request.endpoint or '') %}active{% endif %}">
+        <span class="icon">🗄️</span> DB Explorer
+      </a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar">{{ session.user_name[:2].upper() }}</div>
+        <div>
+          <div class="user-name">{{ session.user_name }}</div>
+          <div class="user-role">{{ 'Administrator' if session.is_admin else 'Customer' }}</div>
+        </div>
+      </div>
+      <a href="{{ url_for('auth.logout') }}" class="btn btn-secondary btn-sm btn-block" style="margin-top:10px">
+        🚪 Logout
+      </a>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <div class="d-flex align-center gap-3">
+        <button id="menu-toggle" class="btn-icon btn btn-secondary" style="display:none">☰</button>
+        <h1 class="topbar-title">{% block topbar_title %}{% endblock %}</h1>
+      </div>
+      <div class="topbar-actions">{% block topbar_actions %}{% endblock %}</div>
+    </header>
+
+    <main class="page">{% block content %}{% endblock %}</main>
+  </div>
+</div>
+
+{% else %}
+<!-- Guest layout (auth pages) -->
+<main>{% block auth_content %}{% endblock %}</main>
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}Products{% endblock %}
+{% block topbar_title %}🏪 Products{% endblock %}
+
+{% block topbar_actions %}
+<form class="search-bar" method="GET" action="{{ url_for('products.list_products') }}">
+  <span>🔍</span>
+  <input name="search" placeholder="Search products… (Ctrl+K)" value="{{ search }}">
+  {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+</form>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2 class="page-title">All Products</h2>
+  <p class="page-subtitle">{{ products|length }} product{{ 's' if products|length != 1 }} found</p>
+</div>
+
+<!-- Category filters -->
+<div class="category-filters">
+  <a href="{{ url_for('products.list_products', search=search) }}"
+     class="filter-chip {% if not selected_category %}active{% endif %}">All</a>
+  {% for cat_id, cat_name in categories %}
+  <a href="{{ url_for('products.list_products', category=cat_id, search=search) }}"
+     class="filter-chip {% if selected_category == cat_id %}active{% endif %}">{{ cat_name }}</a>
+  {% endfor %}
+</div>
+
+{% if products %}
+<div class="products-grid">
+  {% for p in products %}
+  {# p: product_id, name, description, price, image_url, category_name, quantity_in_stock #}
+  <div class="product-card">
+    <a href="{{ url_for('products.product_detail', product_id=p[0]) }}">
+      <img class="product-img" src="{{ p[4] or 'https://placehold.co/400x300/1a1a2e/7c3aed?text=No+Image' }}"
+           alt="{{ p[1] }}" loading="lazy">
+    </a>
+    <div class="product-body">
+      <p class="product-category">{{ p[5] }}</p>
+      <a href="{{ url_for('products.product_detail', product_id=p[0]) }}" style="text-decoration:none; color:inherit">
+        <h3 class="product-name">{{ p[1] }}</h3>
+      </a>
+      <p class="product-price">{{ p[3] | currency }}</p>
+      <p class="product-stock {% if p[6] == 0 %}out{% elif p[6] <= 10 %}low{% endif %}">
+        {% if p[6] == 0 %}Out of Stock
+        {% elif p[6] <= 10 %}⚠ Only {{ p[6] }} left
+        {% else %}✓ In Stock
+        {% endif %}
+      </p>
+    </div>
+    <div class="product-actions">
+      {% if p[6] > 0 %}
+      <form method="POST" action="{{ url_for('cart.add_to_cart') }}" style="flex:1">
+        <input type="hidden" name="product_id" value="{{ p[0] }}">
+        <input type="hidden" name="quantity" value="1">
+        <button type="submit" class="btn btn-primary btn-sm btn-block">🛒 Add to Cart</button>
+      </form>
+      {% else %}
+      <button class="btn btn-secondary btn-sm btn-block" disabled>Out of Stock</button>
+      {% endif %}
+      <a href="{{ url_for('products.product_detail', product_id=p[0]) }}" class="btn btn-secondary btn-sm">👁</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">🔍</div>
+  <p class="empty-title">No Products Found</p>
+  <p class="empty-desc">Try changing your search or category filter.</p>
+  <a href="{{ url_for('products.list_products') }}" class="btn btn-primary" style="margin-top:20px">Clear Filters</a>
+</div>
+{% endif %}
+{% endblock %}

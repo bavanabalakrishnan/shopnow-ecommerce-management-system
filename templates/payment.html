@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Payment{% endblock %}
+{% block topbar_title %}💳 Payment{% endblock %}
+
+{% block content %}
+{# order: order_id, total_amount, status, shipping_address #}
+<div style="max-width:640px; margin:0 auto">
+  <div class="card" style="margin-bottom:20px">
+    <h3 class="card-title">Order #{{ order[0] }}</h3>
+    <div class="d-flex justify-between" style="padding:12px 0; border-bottom:1px solid var(--border)">
+      <span style="color:var(--text-muted)">Amount Due</span>
+      <span style="font-size:1.4rem; font-weight:800; background:var(--accent-grad); -webkit-background-clip:text; -webkit-text-fill-color:transparent">
+        {{ order[1] | currency }}
+      </span>
+    </div>
+    <div style="margin-top:12px; font-size:.85rem; color:var(--text-muted)">
+      📍 {{ order[3] }}
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('payments.process_payment', order_id=order[0]) }}" id="payment-form">
+    <div class="card">
+      <h3 class="card-title">Select Payment Method</h3>
+      <div class="payment-methods">
+        {% set icons = {'UPI':'📱','CREDIT_CARD':'💳','DEBIT_CARD':'🏦','NET_BANKING':'🌐','WALLET':'👛','COD':'💵'} %}
+        {% set labels = {'UPI':'UPI','CREDIT_CARD':'Credit Card','DEBIT_CARD':'Debit Card','NET_BANKING':'Net Banking','WALLET':'Wallet','COD':'Cash on Delivery'} %}
+        {% for method in methods %}
+        <label class="method-btn">
+          <input type="radio" name="method" value="{{ method }}" {% if loop.first %}checked{% endif %}>
+          <span class="method-icon">{{ icons.get(method, '💳') }}</span>
+          <span class="method-label">{{ labels.get(method, method) }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div style="margin-top:20px; display:flex; gap:12px">
+      <button type="submit" class="btn btn-primary btn-lg flex-1"
+              data-confirm="Confirm payment of {{ order[1] | currency }}?">
+        🔒 Pay {{ order[1] | currency }}
+      </button>
+      <a href="{{ url_for('orders.order_history') }}" class="btn btn-secondary btn-lg">Cancel</a>
+    </div>
+  </form>
+
+  <div class="card" style="margin-top:20px; padding:14px">
+    <p style="font-size:.75rem; color:var(--text-muted); text-align:center">
+      🔒 This is a demo system. No real payment is processed. A transaction ID will be auto-generated.
+    </p>
+  </div>
+</div>
+{% endblock %}
